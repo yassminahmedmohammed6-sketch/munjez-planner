@@ -135,6 +135,8 @@
               <span>🔋 <strong>وضع اليوم المضغوط مفعّل:</strong> ركز على مهمة واحدة أساسية فقط، والباقي محفوظ.</span>
             </div>
 
+            <div class="urgency-banner hidden" id="urgencyBanner"></div>
+
             <div class="blocks-list" id="todayBlocksList"></div>
           </div>
         </section>
@@ -302,6 +304,18 @@
         <label>لون المادة
           <div class="color-picker-row" id="subjectColorPicker"></div>
         </label>
+        <label>ميعاد نزول المحاضرة الجديدة عند المدرس (اختياري)
+          <select id="subjectReleaseDaySelect">
+            <option value="">غير محدد</option>
+            <option value="6">السبت</option>
+            <option value="0">الأحد</option>
+            <option value="1">الإثنين</option>
+            <option value="2">الثلاثاء</option>
+            <option value="3">الأربعاء</option>
+            <option value="4">الخميس</option>
+            <option value="5">الجمعة</option>
+          </select>
+        </label>
         <label class="checkbox-row">
           <input type="checkbox" id="subjectLockedCheck" />
           <span>الجديد مقفول لحد ما القديم يخلص (أولوية للتراكمات)</span>
@@ -318,10 +332,27 @@
     <div class="modal modal-lg">
       <div class="modal-header">
         <h3 id="detailSubjectTitle">تفاصيل المادة</h3>
-        <button class="icon-btn close-modal" data-close="subjectDetailModal">✕</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-soft btn-sm" id="toggleSubjectLockBtn" title="تبديل قفل الجديد على القديم">🔒 قفل القديم</button>
+          <button class="btn btn-ghost btn-sm" id="deleteSubjectBtn" style="color:var(--danger)" title="حذف المادة">🗑️ حذف</button>
+          <button class="icon-btn close-modal" data-close="subjectDetailModal">✕</button>
+        </div>
       </div>
 
       <div class="detail-stats-bar" id="detailStatsBar"></div>
+      <div class="detail-release-row">
+        <label style="font-size:0.84rem;font-weight:700">📅 يوم نزول الجديد عند المدرس:</label>
+        <select id="detailReleaseDaySelect">
+          <option value="">غير محدد</option>
+          <option value="6">السبت</option>
+          <option value="0">الأحد</option>
+          <option value="1">الإثنين</option>
+          <option value="2">الثلاثاء</option>
+          <option value="3">الأربعاء</option>
+          <option value="4">الخميس</option>
+          <option value="5">الجمعة</option>
+        </select>
+      </div>
 
       <div class="detail-tabs">
         <button class="detail-tab active" data-dtab="syllabus">🗺️ خريطة المنهج (الفهرس)</button>

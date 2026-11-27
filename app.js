@@ -207,6 +207,24 @@ function formatMMSS(totalSecs) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+const DAY_NAMES_AR = {
+  "6": "السبت",
+  "0": "الأحد",
+  "1": "الإثنين",
+  "2": "الثلاثاء",
+  "3": "الأربعاء",
+  "4": "الخميس",
+  "5": "الجمعة",
+};
+
+function daysUntilRelease(releaseDay) {
+  if (releaseDay === "" || releaseDay === undefined || releaseDay === null) return null;
+  const target = parseInt(releaseDay, 10);
+  if (Number.isNaN(target)) return null;
+  const todayDay = new Date().getDay();
+  return (target - todayDay + 7) % 7;
+}
+
 function formatDurationAr(mins) {
   if (mins < 60) return `${mins} د`;
   const h = Math.floor(mins / 60);
@@ -358,6 +376,29 @@ function renderTodayBlocks() {
     rolloverBanner.classList.add("hidden");
   }
 
+  // Urgency banner for subjects with upcoming new lecture release + backlog
+  const urgencyEl = document.getElementById("urgencyBanner");
+  const urgentAlerts = state.subjects
+    .map((s) => {
+      const days = daysUntilRelease(s.releaseDay);
+      const remMins = s.backlogLectures.reduce((a, l) => a + Math.max(0, l.totalMins - l.doneMins), 0);
+      if (days === null || remMins <= 0 || days > 2) return null;
+      const dayName = DAY_NAMES_AR[String(s.releaseDay)];
+      if (days === 0) {
+        return `🔔 النهارده (${dayName}) ميعاد نزول محاضرة ${s.name} الجديدة! صفّي ${formatDurationAr(remMins)} قديم عشان تفتحلك.`;
+      }
+      const when = days === 1 ? "بكرة" : `بعد يومين (${dayName})`;
+      return `⏳ الحق خلّص ${formatDurationAr(remMins)} متراكم في ${s.name} — المحاضرة الجديدة هتنزل ${when}!`;
+    })
+    .filter(Boolean);
+
+  if (urgentAlerts.length && activeTimelineDay === "today") {
+    urgencyEl.innerHTML = urgentAlerts.map((txt) => `<div>${txt}</div>`).join("");
+    urgencyEl.classList.remove("hidden");
+  } else {
+    urgencyEl.classList.add("hidden");
+  }
+
   let blocks = state.todayBlocks.filter((b) => (b.date || todayISO()) === targetDate);
   if (state.lowEnergyMode && activeTimelineDay === "today") {
     const firstPending = blocks.find((b) => !b.done);
@@ -474,6 +515,15 @@ function renderSubjectsGrid() {
       const behind = Math.max(0, released - done);
       const pct = total ? Math.round((done / total) * 100) : 0;
       const remBacklogMins = s.backlogLectures.reduce((acc, l) => acc + Math.max(0, l.totalMins - l.doneMins), 0);
+      const relDays = daysUntilRelease(s.releaseDay);
+      let releaseText = "";
+      if (relDays !== null) {
+        const dName = DAY_NAMES_AR[String(s.releaseDay)];
+        releaseText =
+          relDays === 0
+            ? `🔔 الجديد نزل النهارده (${dName})`
+            : `📅 الجديد بينزل ${dName} (باقي ${relDays} يوم)`;
+      }
 
       return `<div class="card subject-card" style="border-top-color:${s.color}" onclick="openSubjectDetail('${s.id}')">
         <div class="subject-card-head">
@@ -486,6 +536,7 @@ function renderSubjectsGrid() {
         <div class="subject-card-stats">
           <span>🗺️ المنهج: ${done} من ${total} درس (${pct}%)</span>
           <span>⏳ التراكمات: ${s.backlogLectures.length} محاضرة (${formatDurationAr(remBacklogMins)})</span>
+          ${releaseText ? `<span style="color:${relDays <= 2 && remBacklogMins > 0 ? "var(--warning)" : "var(--text-muted)"};font-weight:700">${releaseText}</span>` : ""}
         </div>
         <div class="pace-badge">
           ${behind === 0 ? "✅ مواكب للمدرس 100%" : `📌 متأخر عن المدرس بـ ${behind} درس`}
@@ -761,6 +812,9 @@ function renderSubjectDetail() {
   if (!subj) return;
 
   document.getElementById("detailSubjectTitle").textContent = `📚 ${subj.name}`;
+  const lockBtn = document.getElementById("toggleSubjectLockBtn");
+  lockBtn.textContent = subj.lockedByBacklog ? "🔒 مقفول بالقديم (مفعّل)" : "🔓 غير مقفول";
+  lockBtn.classList.toggle("active", !!subj.lockedByBacklog);
   const done = subj.syllabus.filter((l) => l.status === "done").length;
   const released = subj.syllabus.filter((l) => l.status !== "not_released").length;
   const remBacklogMins = subj.backlogLectures.reduce((a, l) => a + Math.max(0, l.totalMins - l.doneMins), 0);
@@ -1095,7 +1149,30 @@ function initEvents() {
     renderAll();
   });
 
-  // Subject Detail forms
+  // Subject Detail forms & actions
+  document.getElementById("toggleSubjectLockBtn").addEventListener("click", () => {
+    const subj = state.subjects.find((s) => s.id === activeSubjectDetailId);
+    if (!subj) return;
+    subj.lockedByBacklog = !subj.lockedByBacklog;
+    saveState();
+    renderSubjectsGrid();
+    renderSubjectDetail();
+  });
+
+  document.getElementById("deleteSubjectBtn").addEventListener("click", () => {
+    const subj = state.subjects.find((s) => s.id === activeSubjectDetailId);
+    if (!subj) return;
+    if (!confirm(`متأكد إنك عايز تحذف مادة "${subj.name}" بكل دروسها وتراكماتها؟`)) return;
+    state.subjects = state.subjects.filter((s) => s.id !== activeSubjectDetailId);
+    state.todayBlocks = state.todayBlocks.filter((b) => b.subjectId !== activeSubjectDetailId);
+    state.studyTodos = state.studyTodos.filter((t) => t.subjectId !== activeSubjectDetailId);
+    state.reviews = state.reviews.filter((r) => r.subjectId !== activeSubjectDetailId);
+    activeSubjectDetailId = null;
+    document.getElementById("subjectDetailModal").classList.add("hidden");
+    saveState();
+    renderAll();
+  });
+
   document.getElementById("addSyllabusLessonForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const subj = state.subjects.find((s) => s.id === activeSubjectDetailId);
@@ -1157,38 +1234,62 @@ function initEvents() {
         reader.onerror = rej;
         reader.readAsDataURL(file);
       });
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
+
+      const mimeType = file.type || "image/jpeg";
+      const payload = {
+        contents: [
+          {
+            parts: [
               {
-                parts: [
-                  { text: "استخرج أسماء الدروس أو المحاضرات من صورة الفهرس دي. اكتب كل درس في سطر لوحده بدون أي شرح إضافي." },
-                  { inline_data: { mime_type: file.type, data: base64 } },
-                ],
+                text: "Extract every lesson, chapter, or lecture title from this table of contents image (Arabic or English). Output ONLY one title per line, with no intro, no markdown, and no extra commentary.",
               },
+              { inline_data: { mime_type: mimeType, data: base64 } },
             ],
-          }),
-        }
-      );
-      const data = await resp.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          },
+        ],
+      };
+
+      const callModel = async (model) => {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.geminiApiKey.trim())}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }
+        );
+        return { ok: r.ok, status: r.status, data: await r.json() };
+      };
+
+      let res = await callModel("gemini-2.5-flash");
+      if (!res.ok && res.status === 404) {
+        res = await callModel("gemini-2.0-flash");
+      }
+
+      if (!res.ok) {
+        const errMsg = res.data?.error?.message || `خطأ رقم ${res.status}`;
+        statusEl.textContent = `مشكلة في الـ API Key أو الطلب: ${errMsg}`;
+        return;
+      }
+
+      const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
       const subj = state.subjects.find((s) => s.id === activeSubjectDetailId);
-      const lines = text.split("\n").map((x) => x.trim()).filter(Boolean);
+      const lines = text
+        .split("\n")
+        .map((x) => x.replace(/^[-*•]\s*/, "").trim())
+        .filter(Boolean);
+
       if (subj && lines.length) {
         lines.forEach((title) => subj.syllabus.push({ id: uid(), title, status: "not_released" }));
         saveState();
         renderSubjectsGrid();
         renderSubjectDetail();
-        statusEl.textContent = `تم استخراج ${lines.length} درس بنجاح!`;
+        statusEl.textContent = `✅ تم استخراج ${lines.length} درس بنجاح!`;
       } else {
-        statusEl.textContent = "ما قدرتش أستخرج دروس واضحة من الصورة.";
+        statusEl.textContent = "الصورة مش واضحة كفاية، جرب صورة أوضح أو استخدم النسخ واللصق فوق.";
       }
-    } catch {
-      statusEl.textContent = "حصل خطأ في الاتصال بالـ API. تأكد من المفتاح.";
+    } catch (err) {
+      statusEl.textContent = `حصل خطأ في الاتصال: ${err?.message || "تأكد من الإنترنت والمفتاح"}`;
     }
   });
 
