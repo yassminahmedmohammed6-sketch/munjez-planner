@@ -1,0 +1,19 @@
+{
+  "name": "مُنجِز — الجدول الذكي للمذاكرة",
+  "short_name": "مُنجِز",
+  "description": "تطبيق ذكي لتنظيم الدروس، التراكمات، المراجعة المتباعدة، وتتبع وقت المذاكرة.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f7f8fc",
+  "theme_color": "#4f6ef7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

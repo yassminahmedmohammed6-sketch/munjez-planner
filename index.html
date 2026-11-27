@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f6ef7" />
+  <title>مُنجِز — الجدول الذكي للمذاكرة</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="top-right">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>مُنجِز</h1>
+        </div>
+        <div class="quote-pill" id="quoteBox" title="اضغط لتغيير العبارة">
+          <span class="quote-icon">✨</span>
+          <span id="quoteText">خطوة صغيرة كل يوم بتصنع فرق كبير.</span>
+        </div>
+      </div>
+
+      <div class="top-left">
+        <button class="pill-btn exam-pill" id="openExamModalBtn" title="إدارة عداد الامتحانات">
+          <span>🎯</span>
+          <span id="examCountdownText">أضف موعد الامتحان</span>
+        </button>
+
+        <div class="pill-stat streak-pill" id="streakPill" title="سلسلة الالتزام المرنة (يسمح بيوم راحة أسبوعياً)">
+          <span>🔥</span>
+          <span id="streakCount">0</span>
+          <span class="hide-sm">يوم</span>
+        </div>
+
+        <button class="pill-btn" id="lowEnergyBtn" title="وضع اليوم المضغوط: يركز على مهمة واحدة خفيفة">
+          <span>🔋</span>
+          <span class="hide-sm">يوم مضغوط</span>
+        </button>
+
+        <button class="icon-btn" id="themeToggleBtn" title="تبديل الوضع الليلي/النهاري">🌙</button>
+        <button class="icon-btn" id="settingsBtn" title="الإعدادات والنسخ الاحتياطي">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="main-nav">
+      <button class="nav-tab active" data-view="today">📅 النهارده</button>
+      <button class="nav-tab" data-view="subjects">📚 المواد والمنهج</button>
+      <button class="nav-tab" data-view="insights">📊 إحصائياتي</button>
+    </nav>
+
+    <!-- VIEW 1: TODAY -->
+    <main id="view-today" class="view active">
+      <div class="today-grid">
+        <!-- Primary Column: Timer + Timeline -->
+        <section class="primary-col">
+          <!-- Smart Timer Card -->
+          <div class="card timer-card" id="timerCard">
+            <div class="timer-header">
+              <div>
+                <span class="subject-badge" id="timerSubjectBadge">اختر مهمة للبدء</span>
+                <h2 class="timer-task-title" id="timerTaskTitle">جاهز لجلسة تركيز جديدة؟</h2>
+              </div>
+              <div class="timer-status-badge" id="timerStatusBadge">في الانتظار</div>
+            </div>
+
+            <div class="timer-body">
+              <div class="timer-display-wrap">
+                <div class="timer-digits" id="timerDigits">00:00</div>
+                <div class="timer-sub" id="timerSubText">الوقت المحدد: 0 دقيقة</div>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="timerProgressFill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="timer-controls">
+              <button class="btn btn-primary" id="timerStartPauseBtn" disabled>▶ ابدأ</button>
+              <button class="btn btn-success" id="timerCompleteBtn" disabled>✓ تم الإنجاز</button>
+              <button class="btn btn-ghost" id="timerResetBtn" disabled>↺ إعادة</button>
+            </div>
+
+            <!-- Brain Dump inside Timer -->
+            <form class="brain-dump-form" id="brainDumpForm">
+              <input
+                type="text"
+                id="brainDumpInput"
+                placeholder="💡 فكرة عالطاير وأنت بتذاكر؟ اكتبها واضغط Enter..."
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-soft">حفظ</button>
+            </form>
+          </div>
+
+          <!-- Timeline / Time Blocking -->
+          <div class="card timeline-card">
+            <div class="card-header">
+              <div>
+                <div class="timeline-title-row">
+                  <h3>🗓️ جدول</h3>
+                  <div class="day-switcher">
+                    <button class="day-tab active" data-day="today">النهارده</button>
+                    <button class="day-tab" data-day="tomorrow">بكرة</button>
+                  </div>
+                </div>
+                <p class="card-subtitle" id="backlogSuggestionHint">
+                  التراكمات بتتوزع تلقائياً حسب مواد النهارده
+                </p>
+              </div>
+              <div class="header-actions">
+                <button class="btn btn-soft btn-sm" id="autoInjectBacklogBtn" title="سحب جزء من التراكمات حسب مواد اليوم">
+                  ⚡ وزّع التراكمات
+                </button>
+                <button class="btn btn-primary btn-sm" id="openAddBlockBtn">+ إضافة بلوك</button>
+              </div>
+            </div>
+
+            <div class="rollover-banner hidden" id="rolloverBanner">
+              <span id="rolloverText"></span>
+              <div class="header-actions">
+                <button class="btn btn-primary btn-sm" id="movePastToTodayBtn">➡️ انقلهم للنهارده</button>
+                <button class="btn btn-soft btn-sm" id="movePastToBacklogBtn">📦 حطهم في التراكمات</button>
+              </div>
+            </div>
+
+            <div class="low-energy-banner hidden" id="lowEnergyBanner">
+              <span>🔋 <strong>وضع اليوم المضغوط مفعّل:</strong> ركز على مهمة واحدة أساسية فقط، والباقي محفوظ.</span>
+            </div>
+
+            <div class="blocks-list" id="todayBlocksList"></div>
+          </div>
+        </section>
+
+        <!-- Secondary Column: Dual To-Do + Spaced Repetition -->
+        <aside class="secondary-col">
+          <!-- Spaced Repetition Card -->
+          <div class="card review-card">
+            <div class="card-header compact">
+              <h3>🔁 مراجعة النهارده</h3>
+              <span class="count-badge" id="dueReviewsCount">0</span>
+            </div>
+            <div class="review-list" id="dueReviewsList"></div>
+          </div>
+
+          <!-- Dual To-Do Card -->
+          <div class="card todo-card">
+            <div class="todo-tabs">
+              <button class="todo-tab active" data-todo="study">📖 مهام المذاكرة <span class="mini-count" id="studyTodoCount">0</span></button>
+              <button class="todo-tab" data-todo="quick">💡 أفكار عالطاير <span class="mini-count" id="quickTodoCount">0</span></button>
+            </div>
+
+            <!-- Study To-Do Panel -->
+            <div class="todo-panel active" id="panel-study">
+              <form class="quick-add-form" id="studyTodoForm">
+                <input type="text" id="studyTodoInput" placeholder="أضف مهمة مذاكرة سريعة..." required />
+                <select id="studyTodoSubject"></select>
+                <input type="number" id="studyTodoMins" value="45" min="5" max="300" title="المدة بالدقائق" />
+                <button type="submit" class="btn btn-primary btn-sm">+</button>
+              </form>
+              <div class="todo-list" id="studyTodoList"></div>
+            </div>
+
+            <!-- Quick / Personal To-Do Panel -->
+            <div class="todo-panel" id="panel-quick">
+              <form class="quick-add-form" id="quickTodoForm">
+                <input type="text" id="quickTodoInput" placeholder="مهمة شخصية أو فكرة بعيدة عن المذاكرة..." required />
+                <button type="submit" class="btn btn-primary btn-sm">+</button>
+              </form>
+              <div class="todo-list" id="quickTodoList"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VIEW 2: SUBJECTS & SYLLABUS -->
+    <main id="view-subjects" class="view">
+      <div class="view-toolbar">
+        <div>
+          <h2>📚 المواد وخريطة المنهج والتراكمات</h2>
+          <p class="card-subtitle">كل مهمة أو محاضرة متراكمة بتتسجل تحت مادتها، ومعها حالة فتح المنهج.</p>
+        </div>
+        <button class="btn btn-primary" id="openAddSubjectBtn">+ إضافة مادة جديدة</button>
+      </div>
+
+      <div class="subjects-grid" id="subjectsGrid"></div>
+    </main>
+
+    <!-- VIEW 3: INSIGHTS -->
+    <main id="view-insights" class="view">
+      <div class="view-toolbar">
+        <div>
+          <h2>📊 إحصائياتي وتقييم الوقت</h2>
+          <p class="card-subtitle">مقارنة بين الوقت اللي حددته والوقت الفعلي عشان تقديرك يتحسن يوم بعد يوم.</p>
+        </div>
+        <button class="btn btn-soft" id="clearHistoryBtn">تصفير سجل اليوم</button>
+      </div>
+
+      <div class="stats-cards-grid">
+        <div class="card stat-box">
+          <span class="stat-label">ساعات المذاكرة الفعلية</span>
+          <strong class="stat-value" id="statActualHours">0 د</strong>
+        </div>
+        <div class="card stat-box">
+          <span class="stat-label">الوقت المخطط</span>
+          <strong class="stat-value" id="statPlannedHours">0 د</strong>
+        </div>
+        <div class="card stat-box">
+          <span class="stat-label">مهام منجزة</span>
+          <strong class="stat-value" id="statCompletedCount">0</strong>
+        </div>
+        <div class="card stat-box">
+          <span class="stat-label">إجمالي التراكمات المتبقية</span>
+          <strong class="stat-value" id="statBacklogRemaining">0 س</strong>
+        </div>
+      </div>
+
+      <div class="insights-split">
+        <div class="card">
+          <h3>⏱️ سجل الجلسات الأخيرة (المخطط vs الفعلي)</h3>
+          <div class="history-list" id="sessionHistoryList"></div>
+        </div>
+        <div class="card">
+          <h3>🎨 توزيع المذاكرة حسب المادة</h3>
+          <div class="subject-stats-list" id="subjectStatsList"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Add Block / Lecture Modal -->
+  <div class="modal-backdrop hidden" id="addBlockModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ إضافة بلوك / محاضرة لليوم</h3>
+        <button class="icon-btn close-modal" data-close="addBlockModal">✕</button>
+      </div>
+      <form id="addBlockForm" class="modal-form">
+        <label>اسم الدرس أو المهمة
+          <input type="text" id="blockTitleInput" placeholder="مثال: حل مسائل الفصل الثاني" required />
+        </label>
+        <div class="form-row">
+          <label>اليوم
+            <select id="blockDaySelect">
+              <option value="today">📅 النهارده</option>
+              <option value="tomorrow">⏭️ بكرة</option>
+            </select>
+          </label>
+          <label>الفترة
+            <select id="blockPeriodSelect">
+              <option value="morning">🌅 الصبح</option>
+              <option value="afternoon">☀️ الظهر / العصر</option>
+              <option value="evening">🌙 بالليل</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>المادة
+            <select id="blockSubjectSelect" required></select>
+          </label>
+          <label>المدة المتوقعة (بالدقائق)
+            <input type="number" id="blockDurationInput" value="60" min="10" max="360" required />
+          </label>
+        </div>
+        <label>النوع
+          <select id="blockTypeSelect">
+            <option value="new">درس جديد</option>
+            <option value="backlog">تراكم (محاضرة قديمة)</option>
+          </select>
+        </label>
+        <label class="checkbox-row hidden" id="splitLectureRow">
+          <input type="checkbox" id="splitLectureCheck" checked />
+          <span>تقسيم المحاضرة الطويلة تلقائياً لأجزاء (60 دقيقة لكل جزء)</span>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">إضافة لجدول اليوم</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Subject Modal -->
+  <div class="modal-backdrop hidden" id="addSubjectModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📚 إضافة مادة جديدة</h3>
+        <button class="icon-btn close-modal" data-close="addSubjectModal">✕</button>
+      </div>
+      <form id="addSubjectForm" class="modal-form">
+        <label>اسم المادة
+          <input type="text" id="subjectNameInput" placeholder="مثال: فيزياء / عربي / أحياء" required />
+        </label>
+        <label>لون المادة
+          <div class="color-picker-row" id="subjectColorPicker"></div>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="subjectLockedCheck" />
+          <span>الجديد مقفول لحد ما القديم يخلص (أولوية للتراكمات)</span>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">حفظ المادة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Subject Detail / Syllabus & Backlog Modal -->
+  <div class="modal-backdrop hidden" id="subjectDetailModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="detailSubjectTitle">تفاصيل المادة</h3>
+        <button class="icon-btn close-modal" data-close="subjectDetailModal">✕</button>
+      </div>
+
+      <div class="detail-stats-bar" id="detailStatsBar"></div>
+
+      <div class="detail-tabs">
+        <button class="detail-tab active" data-dtab="syllabus">🗺️ خريطة المنهج (الفهرس)</button>
+        <button class="detail-tab" data-dtab="backlog">⏳ التراكمات والمحاضرات</button>
+        <button class="detail-tab" data-dtab="import">📷 استيراد فهرس (نص / صورة)</button>
+      </div>
+
+      <!-- Syllabus List -->
+      <div class="detail-panel active" id="dpanel-syllabus">
+        <form class="quick-add-form" id="addSyllabusLessonForm">
+          <input type="text" id="newLessonTitleInput" placeholder="أضف درس للفهرس..." required />
+          <select id="newLessonStatusSelect">
+            <option value="not_released">⬜ لسه مانزلش</option>
+            <option value="released">🔓 نزل وجاهز</option>
+            <option value="backlog">⏳ متراكم</option>
+            <option value="done">✅ خلصت</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">+</button>
+        </form>
+        <div class="syllabus-list" id="syllabusList"></div>
+      </div>
+
+      <!-- Backlog Lectures -->
+      <div class="detail-panel" id="dpanel-backlog">
+        <form class="quick-add-form" id="addBacklogLectureForm">
+          <input type="text" id="backlogLectureTitle" placeholder="اسم المحاضرة المتراكمة..." required />
+          <input type="number" id="backlogLectureHours" value="3" min="0.5" max="10" step="0.5" title="عدد الساعات" />
+          <span class="unit-label">ساعة</span>
+          <button type="submit" class="btn btn-primary btn-sm">+ أضف للتراكم</button>
+        </form>
+        <div class="backlog-lectures-list" id="backlogLecturesList"></div>
+      </div>
+
+      <!-- Import Syllabus -->
+      <div class="detail-panel" id="dpanel-import">
+        <div class="import-box">
+          <h4>1️⃣ استيراد سريع بالنسخ واللصق (شغال أوفلاين)</h4>
+          <p class="card-subtitle">اكتب أو الصق أسماء الدروس (كل درس في سطر) وهيتضافوا لخريطة المنهج فوراً.</p>
+          <textarea id="bulkSyllabusText" rows="5" placeholder="الدرس الأول: التيار الكهربي&#10;الدرس الثاني: قانون أوم&#10;الدرس الثالث: التوصيل على التوالي والتوازي"></textarea>
+          <button class="btn btn-primary btn-sm" id="importBulkTextBtn">استيراد السطور</button>
+        </div>
+
+        <div class="import-box">
+          <h4>2️⃣ قراءة صورة الفهرس بالذكاء الاصطناعي (اختياري)</h4>
+          <p class="card-subtitle">ارفع صورة الفهرس (يحتاج Gemini API Key في الإعدادات) لاستخراج الدروس تلقائياً.</p>
+          <div class="form-row">
+            <input type="file" id="syllabusImageInput" accept="image/*" />
+            <button class="btn btn-soft btn-sm" id="extractImageBtn">📷 استخراج من الصورة</button>
+          </div>
+          <p class="card-subtitle" id="imageExtractStatus"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Understanding Rating Modal -->
+  <div class="modal-backdrop hidden" id="ratingModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>🎉 عاش! خلصت المهمة</h3>
+      </div>
+      <p class="rating-summary" id="ratingSummaryText"></p>
+      <p class="card-subtitle">مستوى فهمك للدرس ده عشان نجدول مراجعته المتباعدة:</p>
+      <div class="rating-buttons">
+        <button class="rate-btn easy" data-rate="easy">🟢 سهل / تمام<small>مراجعة بعد 5 أيام</small></button>
+        <button class="rate-btn medium" data-rate="medium">🟡 متوسط<small>مراجعة بعد يومين</small></button>
+        <button class="rate-btn hard" data-rate="hard">🔴 صعب / تقيل<small>مراجعة بكرة</small></button>
+      </div>
+      <button class="btn btn-ghost btn-sm skip-rate-btn" id="skipRatingBtn">تخطي المراجعة (مهمة عامة)</button>
+    </div>
+  </div>
+
+  <!-- Exam Countdown Modal -->
+  <div class="modal-backdrop hidden" id="examModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>🎯 عداد الامتحانات النهائية</h3>
+        <button class="icon-btn close-modal" data-close="examModal">✕</button>
+      </div>
+      <form id="examForm" class="modal-form">
+        <label>اسم الامتحان
+          <input type="text" id="examNameInput" placeholder="مثال: امتحانات آخر العام" required />
+        </label>
+        <label>تاريخ الامتحان
+          <input type="date" id="examDateInput" required />
+        </label>
+        <button type="submit" class="btn btn-primary">حفظ الموعد</button>
+      </form>
+      <div class="exams-list" id="examsList"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>⚙️ الإعدادات والنسخ الاحتياطي</h3>
+        <button class="icon-btn close-modal" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-form">
+        <label>مفتاح Gemini API (اختياري لقراءة صور الفهرس)
+          <input type="password" id="geminiKeyInput" placeholder="AIza..." />
+        </label>
+        <button class="btn btn-primary btn-sm" id="saveApiKeyBtn">حفظ المفتاح</button>
+        <hr class="divider" />
+        <div class="form-row">
+          <button class="btn btn-soft btn-sm" id="exportDataBtn">⬇️ تصدير نسخة (JSON)</button>
+          <label class="btn btn-soft btn-sm file-btn">
+            ⬆️ استيراد نسخة
+            <input type="file" id="importDataInput" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
